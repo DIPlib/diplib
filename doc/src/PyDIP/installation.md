@@ -36,3 +36,5 @@ Bio-Formats also requires a working [Java installation](https://www.java.com/en/
     this problem, please [let us know!](https://github.com/DIPlib/diplib/issues/new/choose).
     You can find more information about the simultaneous use of multiple *OpenMP* libraries
     [on this page](https://github.com/joblib/threadpoolctl/blob/master/multiple_openmp.md).
+
+    One way to overcome this issue on macOS is described here: \ref macos_pytorch.

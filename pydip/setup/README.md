@@ -68,6 +68,10 @@ please [let us know!](https://github.com/DIPlib/diplib/issues/new/choose).
 You can find more information about the simultaneous use of multiple *OpenMP* libraries
 [on this page](https://github.com/joblib/threadpoolctl/blob/master/multiple_openmp.md).
 
+The only viable work-around is to build one of the two conflicting packages yourself, using the *OpenMP*
+library provided with the other package. How to build *DIPlib* this way on macOS is described at
+[Using *PyDIP* together with *PyTorch*](https://diplib.org/diplib-docs/building_macos.html#macos_pytorch).
+
 ## Usage
 
 The interface only has automatically generated docstrings that show the names of

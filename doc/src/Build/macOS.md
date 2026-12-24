@@ -151,6 +151,10 @@ If you want to enable parallel processing within *DIPlib*, you have two options:
 
 In our experience, *Clang* is faster at compiling, but *GCC* usually produces slightly faster code.
 
+When multiple packages use a different version of the same *OpenMP* library, things will go wrong. Only a handful
+of packages vendor the *OpenMP* library on macOS like DIPlib does, for example *PyTorch* and *scikit-learn*.
+If you intend to use *DIPlib* with such a package, either use *GCC* (whose *OpenMP* library will not conflict with
+those packages), or follow ["Using *PyDIP* together with *PyTorch*"](#macos_pytorch).
 
 \section macos_git Cloning the repository
 
@@ -290,3 +294,81 @@ To get started using *PyDIP*, look through the help, starting at
 help(dip)
 ```
 The \ref pydip_user_manual is still quite short, but does contain some important information to get you started.
+
+
+\section macos_pytorch Using *PyDIP* together with *PyTorch*
+
+The `torch` and `diplib` packages from *PyPI* each come with their own copy of the *OpenMP* library.
+Loading two copies into one *Python* process can lead to crashes, hangs or poor performance.
+To avoid this, build *PyDIP* yourself against the copy of *OpenMP* that comes with `torch`,
+so that both packages use the same library. You don't need to install `libomp` for this.
+(Some other packages also vendor *OpenMP*, you can do the below with any of them instead of `torch`; you will
+just need to find out the right paths inside the installed package.)
+
+After setting up your build environment as described above, using *Xcode*'s *Clang* (not *GCC*), run all commands
+below in the same terminal window, from the root directory of the repository.
+
+First, activate the virtual environment in which you will use `torch` and `diplib`, creating it if needed.
+Install the version of `torch` that you will use, and the tools needed to build the *Python* package:
+```bash
+python3 -m venv ~/venvs/myenv
+source ~/venvs/myenv/bin/activate
+pip install torch numpy pip setuptools wheel build
+```
+
+Next, make a copy of the *OpenMP* library and header file that come with `torch`:
+```bash
+TORCH=$(python -c "import os, torch; print(os.path.dirname(torch.__file__))")
+OMP=$PWD/target-torch/torch-omp
+mkdir -p $OMP/include $OMP/lib
+cp $TORCH/include/omp.h $OMP/include/
+cp $TORCH/lib/libomp.dylib $OMP/lib/
+install_name_tool -id @rpath/libomp.dylib $OMP/lib/libomp.dylib
+codesign --force --sign - $OMP/lib/libomp.dylib
+```
+
+The `install_name_tool` command is important. The library that comes with `torch` identifies itself with the path
+to the *Homebrew* version of `libomp`, and anything linked against it unmodified would load that file instead.
+`codesign` signs the library again after this modification.
+
+Now configure, build, and install the *Python* package into the active environment (see above for additional
+configuration options you might need):
+```bash
+cmake -S . -B target-torch \
+   -DCMAKE_BUILD_TYPE=Release \
+   -DPython_EXECUTABLE=$(which python) \
+   -DOpenMP_ROOT=$OMP \
+   -DOpenMP_C_INCLUDE_DIR=$OMP/include \
+   -DOpenMP_CXX_INCLUDE_DIR=$OMP/include \
+   -DOpenMP_libomp_LIBRARY=$OMP/lib/libomp.dylib \
+   -DCMAKE_INSTALL_RPATH="@loader_path;@loader_path/../torch/lib" \
+   -DDIP_PYDIP_WHEEL_INCLUDE_LIBS=ON
+cmake --build target-torch --parallel 8 --target pip_install
+```
+The `CMAKE_INSTALL_RPATH` option makes the *DIPlib* library look for `libomp` in the `torch` package installed
+next to the `diplib` package. `DIP_PYDIP_WHEEL_INCLUDE_LIBS` puts the *DIPlib* libraries inside the *Python* package,
+so there is no need to run the `install` target. Note that this replaces any previously installed `diplib` package.
+
+To verify the result, list the *OpenMP* libraries that are loaded:
+```bash
+DYLD_PRINT_LIBRARIES=1 python -c "import torch, diplib" 2>&1 | grep libomp
+```
+This should print a single line, with the path to `torch/lib/libomp.dylib`.
+
+Some things to keep in mind:
+
+  - `torch` and `diplib` now share the number of threads used by *OpenMP*, and importing `torch` can change it.
+    Call `dip.SetNumberOfThreads()` if you need a specific number for *DIPlib*.
+
+  - Repeat these steps if you change the version of `torch`.
+
+  - Reinstalling `diplib` from *PyPI*, for example because a package manager synchronizes the environment,
+    undoes these steps.
+
+  - The package depends on libraries installed on your computer (such as *GLFW*), it might not work on another
+    computer without rebuilding first.
+
+  - If you build the *Python* package in a different virtual environment from the one you use it in, run
+    `cmake --build target-torch --target bdist_wheel` instead, and install the resulting `.whl` file
+    (in `target-torch/pydip/staging/dist/`) with `pip` in the other environment. That environment must have
+    the same version of `torch` installed.
