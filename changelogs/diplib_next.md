@@ -34,7 +34,7 @@ date: 2020-00-00
 
 - Added `dip::SubPixelMeasurementTool`. This is similar to `dip::MeasurementTool`, but it works only on 2D
   images for size and shape features. It uses `dip::ChainCode::RefinedPolygon()` to find a more precise outline,
-  and performs measurements on that outline. An overload to `Measure` directly takes polygons as input. 
+  and performs measurements on that outline. An overload to `Measure` directly takes polygons as input.
   See [Issue #234](https://github.com/DIPlib/diplib/issues/234), [Issue #241](https://github.com/DIPlib/diplib/issues/241).
 
 - Added `dip::Polygon::Edges()` and `dip::Polygon::EdgeIterator`.
@@ -106,6 +106,12 @@ None, but see bugfixes to *DIPlib*.
 (See also bugfixes to *DIPlib*.)
 
 ### Build and installation changes
+
+- Upgraded to `manylinux_2_28` to generate the Linux wheels on PyPI. See [Issue #243](https://github.com/DIPlib/diplib/issues/243).
+  This drops support for some old Linux distributions. You can still build *DIPlib* yourself on these old platforms.
+
+- Stopped providing wheels for Intel Macs on PyPI. Intel Macs are no longer supported by Apple.
+  You can still build *DIPlib* yourself on these old Macs.
 
 
 

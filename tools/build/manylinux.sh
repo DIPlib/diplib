@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run this in a manylinux2014 docker container with /io mounted to some local directory
+# Run this in a manylinux_2_28 docker container with /io mounted to some local directory
 
 # Setup
 yum -y install freeglut-devel java-1.8.0-openjdk-devel.x86_64
